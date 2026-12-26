@@ -28,7 +28,9 @@ npx wrangler secret put PROXY_KEYS        # comma-separated keys your clients wi
 npx wrangler deploy
 ```
 
-Then point your existing code's base URL at the worker. Done.
+No file needs editing. The last command prints your address: point your existing code's base URL at it. Done.
+
+It's free to use, change and build on (Apache-2.0). There is no hosted version.
 
 ## Configuration
 
@@ -39,17 +41,19 @@ Then point your existing code's base URL at the worker. Done.
 | `PROXY_KEYS` | recommended | Accepted `?key=` values. Unset ⇒ open (private deployments only) |
 | `PROVIDER_ORDER` | no | Default `brave,serper`, filtered to configured providers |
 | `FAILOVER_ON_QUOTA` | no | `true` ⇒ on a 429 from one of *your* upstream keys, try the next provider. Default `false` (your quota problems are surfaced, not hidden) |
-| `TIMEOUT_MS` | no | Per-provider timeout budget (default 4000) |
+| `KEYS_DB` | no | D1 database of issued keys, each with a hard monthly search limit. Create it, run `schema.sql`, then `npm run issue-key -- "Name" 1000`. Keys in `PROXY_KEYS` have no limit |
+| `TIMEOUT_MS` | no | Per-provider timeout budget (default 8000) |
 
 ## Compatibility contract
 
 Implemented and covered by the conformance test suite:
 
 - `GET /customsearch/v1` and `GET /customsearch/v1/siterestrict`
-- Params: `q`, `cx`, `key` (query or `x-goog-api-key` header), `num` (1–10 enforced), `start` (100-result window enforced), `safe`, `gl`, `hl`, `lr`, `cr`, `siteSearch`, `siteSearchFilter`, `dateRestrict`, `exactTerms`, `excludeTerms`, `fileType`, `sort`
+- Params: `q`, `cx`, `key` (query or `x-goog-api-key` header), `num` (1–10 enforced), `start` (100-result window enforced), `safe`, `gl`, `hl`, `lr`, `cr`, `siteSearch`, `siteSearchFilter`, `exactTerms`, `excludeTerms`, `fileType`
+- Accepted but not applied on every provider: `dateRestrict` (coarse on Brave, ignored on Serper), `cr` (ignored on Brave), `sort` (ignored on both)
 - Envelope: `kind`, `url`, `queries.request/nextPage/previousPage`, `context`, `searchInformation`, `items[]`
 - Per-result: `title`, `htmlTitle` (with `<b>` highlighting), `link`, `displayLink`, `snippet`, `htmlSnippet`, `formattedUrl`, `htmlFormattedUrl`
-- `items` omitted when zero results (clients test membership)
+- `items` omitted when zero results (clients test membership). `nextPage` can lead to one empty final page, because Serper does not say when results end
 - `totalResults` is an honest lower bound — no fabricated totals to send your pagination loop into orbit
 - Google-exact error envelope: `400 INVALID_ARGUMENT`, `403 PERMISSION_DENIED`, `429 RESOURCE_EXHAUSTED`, `500 backendError` — never a `402`
 
@@ -67,7 +71,7 @@ request ──▶ auth ──▶ param validation ──▶ router ──▶ ada
 - **Stateful circuit breaker** — 3 consecutive failures opens a provider for 30 s (per PoP); half-open trials recover it. Timeouts are enforced even against adapters that ignore the abort signal.
 - **Pagination stickiness** — provider choice is keyed to a stable hash of the query, so page 2 comes from the same index as page 1.
 - **Credential vs. transient failures** — a 401/403 on *your* upstream key never silently fails over (that would mask your misconfiguration and spend a different account's quota); 5xx/timeouts do.
-- **Stateless by design** — no query logging, no result caching, nothing stored.
+- **Stateless by design** — no query logging and no result caching. With `KEYS_DB` set, it stores a hash of each issued key and a monthly count, never the searches.
 
 ## Migration guides
 

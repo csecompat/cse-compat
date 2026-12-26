@@ -3,189 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Google Custom Search shutdown: migrating google-api-python-client · cse-compat</title>
-<link rel="canonical" href="https://csecompat.com/guides/google-api-python-client/">
+<title>Google Custom Search shutdown: migrating google-api-python-client | csecompat</title>
 <meta name="description" content="The Google Custom Search JSON API shuts down on January 1, 2027. Keep your google-api-python-client code working by adding one client_options line. Tested with google-api-python-client 2.200.0.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
-<style>
-  :root{
-    --bg:#121212; --surface:#171717; --raised:#1C1C1C; --well:#0E0E0E;
-    --line:#262626; --line-hi:#363636;
-    --ink:#EDEDED; --body:#A1A1A1; --faint:#6B6B6B;
-    --green:#3ECF8E; --green-ink:#06140D; --green-wash:rgba(62,207,142,.10); --green-edge:rgba(62,207,142,.28);
-    --amber:#F5B544; --red:#F87171; --sky:#7DD3FC;
-    --diff-del:#2A1616; --diff-add:#0F2A1E;
-    --sans:'Geist',-apple-system,'Segoe UI',sans-serif;
-    --mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
-    color-scheme:dark;
-  }
-  *{box-sizing:border-box;}
-  body{background:var(--bg);color:var(--body);font-family:var(--sans);margin:0;
-       padding-block:0 80px;padding-inline:20px;line-height:1.7;font-size:16px;-webkit-font-smoothing:antialiased;}
-  .col{max-width:980px;margin:0 auto;}
-  .doc{max-width:720px;margin:0 auto;}
-  a{color:var(--green);text-decoration:none;}
-  a:hover{text-decoration:underline;text-underline-offset:3px;}
-  header{display:flex;align-items:center;gap:20px;padding-block:16px;border-bottom:1px solid var(--line);margin-bottom:56px;}
-  .wordmark{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--ink);}
-  .wordmark .caret{color:var(--green);}
-  header nav{margin-left:auto;display:flex;gap:22px;font-size:13.5px;}
-  header nav a{color:var(--body);font-weight:500;}
-  header nav a:hover{color:var(--ink);text-decoration:none;}
-
-  .crumb{font-family:var(--mono);font-size:12px;color:var(--faint);margin:0 0 18px;letter-spacing:.04em;}
-  .crumb a{color:var(--body);}
-  h1{overflow-wrap:anywhere;font-size:clamp(28px,4.6vw,40px);line-height:1.12;font-weight:700;letter-spacing:-.035em;color:var(--ink);margin:0 0 16px;text-wrap:balance;}
-  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 32px;}
-  .tag{font-family:var(--mono);font-size:11.5px;color:var(--body);background:var(--raised);border:1px solid var(--line-hi);border-radius:6px;padding:3px 9px;}
-  .tag.ok{color:var(--green);background:var(--green-wash);border-color:var(--green-edge);}
-  h2{font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin:52px 0 12px;}
-  h3{font-size:16.5px;font-weight:600;color:var(--ink);margin:28px 0 8px;}
-  p{margin:0 0 16px;}
-  strong{color:var(--ink);font-weight:500;}
-  ul,ol{margin:0 0 16px;padding-left:22px;}
-  li{margin-bottom:6px;}
-  code{overflow-wrap:anywhere;font-family:var(--mono);font-size:13.5px;color:var(--ink);background:var(--raised);border:1px solid var(--line-hi);border-radius:5px;padding:1px 5px;}
-
-  .tldr{background:var(--surface);border:1px solid var(--line-hi);border-radius:12px;padding:20px 22px;margin:0 0 8px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);}
-  .tldr .lbl{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 8px;}
-  .tldr p:last-child{margin:0;}
-
-  .term{background:var(--surface);border:1px solid var(--line-hi);border-radius:12px;overflow:hidden;margin:0 0 20px;}
-  .term .bar{display:flex;align-items:center;gap:7px;padding:9px 14px;background:var(--raised);border-bottom:1px solid var(--line);
-    font-family:var(--mono);font-size:11.5px;color:var(--faint);}
-  .term .bar .d{width:9px;height:9px;border-radius:50%;background:#2E2E2E;}
-  .term .bar b{color:var(--body);font-weight:500;margin-left:6px;}
-  .term pre{margin:0;padding:14px 0;background:var(--well);font-family:var(--mono);font-size:13px;line-height:1.8;overflow-x:auto;color:#C8C8C8;}
-  .ln{display:block;padding-inline:16px;white-space:pre;min-width:max-content;}
-  .del{background:var(--diff-del);color:var(--red);}
-  .add{background:var(--diff-add);color:var(--green);}
-  .c{color:var(--faint);} .s{color:var(--sky);} .k{color:#C4A7F5;} .n{color:var(--amber);}
-
-  table{width:100%;border-collapse:collapse;font-size:14.5px;margin:0 0 20px;}
-  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:0 0 20px;}
-  .tw table{margin:0;}
-  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;}
-  th{color:var(--ink);font-weight:500;background:var(--surface);font-size:13px;}
-  tr:last-child td{border-bottom:0;}
-  td .yes{color:var(--green);} td .no{color:var(--amber);}
-
-  .cta{margin-top:56px;background:var(--surface);border:1px solid var(--line-hi);border-radius:14px;padding:26px 24px;}
-  .cta h2{margin-top:0;}
-  .btn{display:inline-flex;align-items:center;border-radius:7px;font:600 14px var(--sans);padding:10px 18px;border:1px solid transparent;margin:6px 8px 0 0;}
-  .btn-primary{background:var(--green);color:var(--green-ink);}
-  .btn-primary:hover{background:#34B87C;text-decoration:none;}
-  .btn-ghost{background:var(--raised);color:var(--ink);border-color:var(--line-hi);}
-  .btn-ghost:hover{border-color:#4A4A4A;text-decoration:none;}
-  footer{border-top:1px solid var(--line);margin-top:72px;padding-top:22px;color:var(--faint);font-size:12.5px;line-height:1.8;}
-  footer a{color:var(--body);}
-  @media (prefers-reduced-motion:no-preference){.wordmark .caret{animation:blink 1.1s steps(1) infinite;}@keyframes blink{50%{opacity:0;}}}
-</style>
+<link rel="canonical" href="https://csecompat.com/guides/google-api-python-client/">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#e1e8e3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%23101812'/%3E%3Cpath d='M12 24 20 8' stroke='%23dbe1dd' stroke-width='1.8'/%3E%3C/svg%3E">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-<div class="col">
-  <header>
-    <a class="wordmark" href="/" style="text-decoration:none">cse-compat<span class="caret">_</span></a>
-    <nav>
-      <a href="/#demo">Live demo</a>
-      <a href="https://github.com/csecompat/cse-compat">GitHub</a>
-    </nav>
-  </header>
-
-  <article class="doc">
-    <p class="crumb"><a href="/">cse-compat</a> / guides / python</p>
-    <h1>Google Custom Search shutdown: migrating google-api-python-client</h1>
-    <div class="meta">
-      <span class="tag ok">tested · google-api-python-client 2.200.0</span>
-      <span class="tag">updated 2026-09-28</span>
-      <span class="tag">~10 minutes</span>
-    </div>
-
-    <div class="tldr">
-      <p class="lbl">Short version</p>
-      <p>Google shuts down the Custom Search JSON API on <strong>January 1, 2027</strong>.
-      If your Python code calls it through <code>googleapiclient.discovery.build("customsearch", …)</code>,
-      you can keep every line that reads the results. Point the client at a compatible
-      endpoint by adding one <code>client_options</code> argument, and use a key for that endpoint.</p>
-    </div>
-
-    <h2>The change</h2>
-    <div class="term">
-      <div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><b>search.py</b></div>
-      <pre><span class="ln">service = build(</span><span class="ln">    <span class="s">"customsearch"</span>, <span class="s">"v1"</span>,</span><span class="ln del">-   developerKey=GOOGLE_API_KEY,</span><span class="ln add">+   developerKey=CSE_COMPAT_KEY,</span><span class="ln add">+   client_options={<span class="s">"api_endpoint"</span>: <span class="s">"https://cse.yourdomain.workers.dev"</span>},</span><span class="ln add">+   static_discovery=<span class="k">True</span>,</span><span class="ln">)</span><span class="ln"></span><span class="ln c"># Everything below is unchanged:</span><span class="ln">res = service.cse().list(q=query, cx=CX, num=<span class="n">10</span>).execute()</span><span class="ln"><span class="k">for</span> item <span class="k">in</span> res.get(<span class="s">"items"</span>, []):</span><span class="ln">    print(item[<span class="s">"title"</span>], item[<span class="s">"link"</span>])</span></pre>
-    </div>
-    <p><strong>Why <code>static_discovery=True</code>:</strong> it makes the client use the API
-    description bundled inside the library instead of downloading one from Google. That removes
-    your last runtime dependency on Google's servers for this API. It is already the default in
-    recent versions, but being explicit costs nothing.</p>
-    <p><strong>Why it works:</strong> <code>api_endpoint</code> replaces the client's base URL. The
-    library still builds the same <code>/customsearch/v1?q=…&amp;cx=…&amp;key=…</code> request,
-    just sent to a different host that answers in the same format.</p>
-
-    <h2>Step by step</h2>
-    <h3>1. Get a search key from a provider</h3>
-    <p>cse-compat translates between Google's format and a modern search API that you sign
-    up for yourself. Either works, and one is enough to start:</p>
-    <ul>
-      <li><strong>serper.dev</strong>: Google results, 2,500 free searches to start, then prepaid credits.</li>
-      <li><strong>Brave Search API</strong>: an independent index, about 1,000 free searches a month, then $5 per 1,000.</li>
-    </ul>
-
-    <h3>2. Deploy your endpoint (free Cloudflare tier)</h3>
-    <div class="term">
-      <div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><b>terminal</b></div>
-      <pre><span class="ln">git clone https://github.com/csecompat/cse-compat.git</span><span class="ln">cd cse-compat &amp;&amp; npm install</span><span class="ln">npx wrangler deploy</span><span class="ln">npx wrangler secret put SERPER_API_KEY   <span class="c"># or BRAVE_API_KEY</span></span><span class="ln">npx wrangler secret put PROXY_KEYS       <span class="c"># the key(s) your app will send</span></span></pre>
-    </div>
-    <p>The deploy prints your endpoint URL. Use one of your <code>PROXY_KEYS</code> values
-    as <code>developerKey</code>.</p>
-
-    <h3>3. Make the change above, then test before January 1</h3>
-    <p>Because both APIs speak the same format, you can run old and new side by side until
-    the shutdown and compare results on your real queries.</p>
-
-    <h2>What we verified</h2>
-    <p>These checks were run with the official client (version 2.200.0) against a live cse-compat deployment:</p>
-    <div class="tw"><table>
-      <tr><th>Behavior</th><th>Result</th></tr>
-      <tr><td><code>cse().list(q, cx, num)</code> request URL</td><td><span class="yes">✓</span> <code>/customsearch/v1?q=…&amp;cx=…&amp;num=…&amp;key=…&amp;alt=json</code></td></tr>
-      <tr><td><code>res["items"]</code>, <code>title</code>, <code>link</code>, <code>snippet</code></td><td><span class="yes">✓</span> same fields, same places</td></tr>
-      <tr><td><code>res["queries"]["nextPage"]</code> pagination</td><td><span class="yes">✓</span> present, correct <code>startIndex</code></td></tr>
-      <tr><td><code>cse().siterestrict().list(…)</code></td><td><span class="yes">✓</span> routed to <code>/customsearch/v1/siterestrict</code></td></tr>
-      <tr><td>Invalid <code>num=11</code></td><td><span class="yes">✓</span> raises the usual <code>HttpError</code> 400 with Google's message</td></tr>
-      <tr><td>Quota exhausted</td><td><span class="yes">✓</span> <code>HttpError</code> 429 <code>RESOURCE_EXHAUSTED</code>, so existing retry and backoff code keeps working</td></tr>
-    </table></div>
-
-    <h2>What is different</h2>
-    <div class="tw"><table>
-      <tr><th>Area</th><th>Detail</th></tr>
-      <tr><td>Ranking</td><td><span class="no">≠</span> Results come from your provider's index, not Google's Custom Search ranking. Same shape, different order.</td></tr>
-      <tr><td><code>pagemap</code></td><td><span class="no">≠</span> Not returned yet. Guard reads with <code>item.get("pagemap", {})</code> (Google omitted it for many results too).</td></tr>
-      <tr><td><code>searchType="image"</code></td><td><span class="no">≠</span> Not supported yet. It returns a clear 400 instead of wrong data.</td></tr>
-      <tr><td>Console features</td><td><span class="no">≠</span> Refinements, promotions and synonyms configured in the Programmable Search console do not carry over.</td></tr>
-    </table></div>
-
-    <h2>Not using the client library?</h2>
-    <p>If your code calls the REST endpoint directly with <code>requests</code>, the migration is
-    only the hostname:</p>
-    <div class="term">
-      <div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><b>search.py</b></div>
-      <pre><span class="ln">res = requests.get(</span><span class="ln del">-   <span class="s">"https://www.googleapis.com/customsearch/v1"</span>,</span><span class="ln add">+   <span class="s">"https://cse.yourdomain.workers.dev/customsearch/v1"</span>,</span><span class="ln">    params={<span class="s">"key"</span>: KEY, <span class="s">"cx"</span>: CX, <span class="s">"q"</span>: query},</span><span class="ln">).json()</span></pre>
-    </div>
-
-    <div class="cta">
-      <h2>Try it before you change anything</h2>
-      <p>Run a real query against the public demo endpoint and look at the JSON your code will receive.</p>
-      <a class="btn btn-primary" href="/#demo">Open the live demo</a>
-      <a class="btn btn-ghost" href="https://github.com/csecompat/cse-compat">View source on GitHub</a>
-    </div>
-  </article>
-
-  <footer>
-    <p>cse-compat is an independent open-source project, not affiliated with or endorsed by Google LLC.
-    "Google" and "Custom Search" are referenced only to describe compatibility.</p>
-    <p><a href="/">csecompat.com</a> · Apache-2.0 · <a href="https://github.com/csecompat/cse-compat">GitHub</a></p>
-  </footer>
+<header class="top">
+  <a class="mark" href="/">csecompat</a>
+  <nav aria-label="Main"><a href="/#try">Try it</a><a href="/#setup">Set up</a><a class=opt href="/#different">What’s different</a><a href="/guides/google-api-python-client/" aria-current="page">Python guide</a><a class="opt" href="https://github.com/csecompat/cse-compat">GitHub</a></nav>
+</header>
+<main>
+<div class="doc-top grid">
+  <h1>Move google-api-python-client off Google Custom Search</h1>
+  <p class="meta">Tested with version 2.200.0<br>Takes about 10 minutes<br>Updated 26 December 2026</p>
+  <p class="lead">Google shuts down the Custom Search JSON API on 1 January 2027. If your code calls it through <code>build("customsearch", …)</code>, you can keep every line that reads the results. Point the client at a new address with one argument and use a key for that address.</p>
 </div>
+<article class="doc grid">
+  <section><h2>The change</h2><div>
+    <div class="panel"><div class="panel-top"><span>search.py</span><button class="copy" type="button">Copy new code</button></div><pre class="diff"><span class="ln" style="--n:0">  service = build(</span><span class="ln" style="--n:1">      "customsearch", "v1",</span><span class="ln del" style="--n:2"><span class="vh">Remove: </span>-     <s>developerKey=GOOGLE_API_KEY,</s></span><span class="ln add" style="--n:3"><span class="vh">Add: </span>+     developerKey=CSECOMPAT_KEY,</span><span class="ln add" style="--n:4"><span class="vh">Add: </span>+     client_options={"api_endpoint": "https://your-worker.workers.dev"},</span><span class="ln add" style="--n:5"><span class="vh">Add: </span>+     static_discovery=True,</span><span class="ln" style="--n:6">  )</span><span class="ln" style="--n:7"> </span><span class="ln" style="--n:8">  # Everything below is unchanged</span><span class="ln" style="--n:9">  res = service.cse().list(q=query, cx=CX, num=10).execute()</span><span class="ln" style="--n:10">  for item in res.get("items", []):</span><span class="ln" style="--n:11">      print(item["title"], item["link"])</span></pre></div>
+    <p><strong>Why it works.</strong> <code>api_endpoint</code> replaces the client’s base address. The library still builds the same request and sends it to a different host, which answers in the same format.</p>
+    <p><strong>Why <code>static_discovery=True</code>.</strong> The client then uses the API description that ships inside the library, so nothing is downloaded from Google. Recent versions already do this by default.</p>
+  </div></section>
+  <section><h2>Step by step</h2><div>
+    <h3>1. Get a key from a search provider</h3>
+    <p>You sign up with the provider yourself, and one is enough.</p>
+    <ul><li><strong>serper.dev</strong> returns Google results. It starts with 2,500 free searches, then uses prepaid credits.</li><li><strong>Brave Search API</strong> has its own index. It gives about 1,000 free searches a month, then costs $5 per 1,000.</li></ul>
+    <h3>2. Put your own copy live</h3>
+    <p>Cloudflare’s free plan is enough. For Brave, use <code>BRAVE_API_KEY</code> in place of <code>SERPER_API_KEY</code>.</p>
+    <div class="panel"><div class="panel-top"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre class="diff"><span class="ln" style="--n:0">  git clone https://github.com/csecompat/cse-compat</span><span class="ln" style="--n:1">  cd cse-compat</span><span class="ln" style="--n:2">  npm install</span><span class="ln" style="--n:3">  npx wrangler secret put SERPER_API_KEY</span><span class="ln" style="--n:4">  npx wrangler secret put PROXY_KEYS</span><span class="ln" style="--n:5">  npx wrangler deploy</span></pre></div>
+    <p>The last command prints your address. <code>PROXY_KEYS</code> is a value you make up, and it becomes your <code>developerKey</code>.</p>
+    <h3>3. Make the change and test it</h3>
+    <p>Both APIs speak the same format, so until the shutdown you can run old and new side by side and compare them on your real queries.</p>
+  </div></section>
+  <section><h2>What we checked</h2><div>
+    <p>With the official client, version 2.200.0, against a live deployment.</p>
+    <dl class="facts"><div><dt><code>cse().list(q, cx, num)</code></dt><dd>Sends the same request to the new address</dd></div><div><dt><code>title</code>, <code>link</code>, <code>snippet</code></dt><dd>Same fields, same places</dd></div><div><dt><code>queries.nextPage</code></dt><dd>Present, with the right <code>startIndex</code></dd></div><div><dt><code>cse().siterestrict().list()</code></dt><dd>Reaches <code>/customsearch/v1/siterestrict</code></dd></div><div><dt><code>num=11</code></dt><dd>Raises the usual <code>HttpError</code> 400 with Google’s message</dd></div><div><dt>Quota used up</dt><dd><code>HttpError</code> 429 <code>RESOURCE_EXHAUSTED</code>, so retry and backoff code keeps working</dd></div></dl>
+  </div></section>
+  <section><h2>What is different</h2><div>
+    <dl class="facts"><div><dt>Ranking</dt><dd>Results come from your provider, in its order.</dd></div><div><dt>Engines limited to certain sites</dt><dd><code>cx</code> is accepted but not looked up, and <code>siterestrict</code> searches the whole web. Pass <code>siteSearch</code> to keep to one site.</dd></div><div><dt>Some filters</dt><dd>With serper.dev, <code>dateRestrict</code> and <code>sort</code> have no effect yet.</dd></div><div><dt><code>totalResults</code></dt><dd>Counts what has been returned so far. Page with <code>nextPage</code>.</dd></div><div><dt><code>pagemap</code></dt><dd>Not returned. Read it with <code>item.get("pagemap", {})</code>.</dd></div><div><dt><code>searchType="image"</code></dt><dd>Not supported. It returns a clear 400.</dd></div><div><dt>Console features</dt><dd>Refinements, promotions and synonyms do not carry over.</dd></div></dl>
+  </div></section>
+  <section><h2>If you use requests instead</h2><div>
+    <p>Then only the address changes, along with the key.</p>
+    <div class="panel"><div class="panel-top"><span>search.py</span><button class="copy" type="button">Copy new code</button></div><pre class="diff"><span class="ln" style="--n:0">  res = requests.get(</span><span class="ln del" style="--n:1"><span class="vh">Remove: </span>-     <s>"https://www.googleapis.com/customsearch/v1",</s></span><span class="ln add" style="--n:2"><span class="vh">Add: </span>+     "https://your-worker.workers.dev/customsearch/v1",</span><span class="ln" style="--n:3">      params={"key": KEY, "cx": CX, "q": query},</span><span class="ln" style="--n:4">  ).json()</span></pre></div>
+  </div></section>
+</article>
+</main>
+
+<footer class="foot">
+  <nav aria-label="Footer"><a href="/about/">About and privacy</a><a href="https://github.com/csecompat/cse-compat">GitHub</a><a href="mailto:hello@csecompat.com">hello@csecompat.com</a></nav>
+  <p>An independent open-source project, not affiliated with or endorsed by Google LLC. Apache-2.0.</p>
+</footer>
+
+<script src="/assets/site.js" defer></script>
 </body>
 </html>

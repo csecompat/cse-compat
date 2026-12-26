@@ -31,7 +31,7 @@ import type { NormalizedResponse, ProviderAdapter, ProviderCredentials, SearchRe
 
 const FAILURE_THRESHOLD = 3;
 const OPEN_MS = 30_000;
-export const DEFAULT_TIMEOUT_MS = 4_000;
+export const DEFAULT_TIMEOUT_MS = 8_000;
 
 interface BreakerState {
   consecutiveFailures: number;

@@ -19,7 +19,9 @@
  *   FAILOVER_ON_QUOTA  "true" to fail over to the next provider when one
  *                      returns 429 on YOUR key. Default false: your quota
  *                      problems are surfaced, not silently rerouted.
- *   TIMEOUT_MS         per-provider timeout budget. Default 4000.
+ *   TIMEOUT_MS         per-provider timeout budget. Default 8000.
+ *   KEYS_DB            optional D1 database of issued keys with monthly limits
+ *                      (schema.sql). Keys in PROXY_KEYS are not metered.
  */
 import { parseSearchParams } from './params';
 import { formatGoogleResponse } from './googleFormat';
@@ -39,6 +41,7 @@ import { ProviderError } from './types';
 import { braveAdapter } from './adapters/brave';
 import { handleStats, type StatsKV } from './stats';
 import { serperAdapter } from './adapters/serper';
+import { consumeKey, type KeysDB } from './keys';
 
 export interface Env {
   PROXY_KEYS?: string;
@@ -47,6 +50,8 @@ export interface Env {
   PROVIDER_ORDER?: string;
   FAILOVER_ON_QUOTA?: string;
   TIMEOUT_MS?: string;
+  /** Optional D1 database of issued customer keys. */
+  KEYS_DB?: KeysDB;
   /** Optional KV namespace for landing-page waitlist signups. */
   WAITLIST?: {
     get(key: string): Promise<string | null>;
@@ -113,16 +118,17 @@ export function buildProviders(env: Env): RoutedProvider[] {
     .map((name) => ({ adapter: ADAPTERS[name], creds: { apiKey: keys[name] as string } }));
 }
 
-function authorized(url: URL, headers: Headers, env: Env): 'ok' | 'missing' | 'bad' {
+function authorized(url: URL, headers: Headers, env: Env): 'ok' | 'missing' | 'bad' | 'issued' {
   // Google clients send the key as ?key= or the x-goog-api-key header.
   const presented = url.searchParams.get('key') ?? headers.get('x-goog-api-key');
   const allowed = (env.PROXY_KEYS ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  if (allowed.length === 0) return 'ok'; // open self-hosted mode
+  if (allowed.length === 0 && !env.KEYS_DB) return 'ok'; // open self-hosted mode
   if (!presented) return 'missing';
-  return allowed.includes(presented) ? 'ok' : 'bad';
+  if (allowed.includes(presented)) return 'ok';
+  return env.KEYS_DB ? 'issued' : 'bad'; // 'issued' still has to be looked up
 }
 
 async function handleWaitlist(request: Request, env: Env): Promise<Response> {
@@ -201,6 +207,22 @@ export default {
     const providers = buildProviders(env);
     if (providers.length === 0) {
       return backendError('No upstream provider configured. Set BRAVE_API_KEY and/or SERPER_API_KEY.');
+    }
+
+    if (auth === 'issued' && env.KEYS_DB) {
+      try {
+        const check = await consumeKey(env.KEYS_DB, presentedKey ?? '');
+        if (check.status === 'bad') return badApiKey();
+        if (check.status === 'over') {
+          return rateLimited(
+            `This key has used its ${check.limit} searches for the month. It resets on the 1st (UTC). ` +
+              'For a higher limit, write to hello@csecompat.com.',
+          );
+        }
+      } catch {
+        // Never serve unmetered searches because the counter is down.
+        return backendError('Could not check the API key. Try again shortly.');
+      }
     }
 
     try {

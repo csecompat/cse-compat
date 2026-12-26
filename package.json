@@ -7,8 +7,10 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "deploy:site": "wrangler deploy --config wrangler.site.toml",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "issue-key": "node scripts/issue-key.mjs",
     "capture": "node scripts/capture-fixtures.mjs",
     "diff-golden": "node scripts/diff-golden.mjs"
   },

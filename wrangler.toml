@@ -1,43 +1,24 @@
-# cse-compat — Cloudflare Worker configuration
+# Your own copy of csecompat. Works as is: add your keys, then `npx wrangler deploy`.
 name = "cse-compat"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
+workers_dev = true
 
-# Custom domains (zone must be in your Cloudflare account — it is, bought there).
-# wrangler creates the DNS records and certificates automatically on deploy.
-routes = [
-  { pattern = "csecompat.com", custom_domain = true },
-  { pattern = "www.csecompat.com", custom_domain = true },
-]
-
-# Secrets (set with `wrangler secret put <NAME>`):
-#   BRAVE_API_KEY      your own Brave Search API subscription token (BYOK)
-#   SERPER_API_KEY     your own serper.dev key (BYOK)
-#   PROXY_KEYS         comma-separated keys your clients will send as ?key=
+# Secrets (set with `npx wrangler secret put <NAME>`):
+#   SERPER_API_KEY     your serper.dev key, and/or
+#   BRAVE_API_KEY      your Brave Search API token
+#   PROXY_KEYS         a key you make up, which your code sends as ?key= (comma-separated for several)
 
 [vars]
 # PROVIDER_ORDER = "brave,serper"
 # FAILOVER_ON_QUOTA = "false"
-# TIMEOUT_MS = "4000"
+# TIMEOUT_MS = "8000"
 
-# Landing page: served as static assets at / (the worker still handles
-# /customsearch/* and /api/*). Delete this block if you deploy API-only.
-[assets]
-directory = "./site"
-
-# Waitlist signups land in KV. Create with:
-#   npx wrangler kv namespace create WAITLIST
-# then paste the id below. Optional — without it, /api/waitlist returns 503.
-[[kv_namespaces]]
-binding = "WAITLIST"
-id = "e4c7339343d2416dbd5b73bd06ebac73"
-
-# Per-visitor throttle for the public "demo" key: 10 requests / 60 s per IP.
-# Private keys are never throttled. Remove this block if you self-host without a demo key.
-[[ratelimits]]
-name = "DEMO_LIMITER"
-namespace_id = "1001"
-
-  [ratelimits.simple]
-  limit = 10
-  period = 60
+# Optional: hand out keys with monthly limits. Create a database with
+#   npx wrangler d1 create csecompat-keys
+# paste its id below, uncomment, then run
+#   npx wrangler d1 execute csecompat-keys --remote --file schema.sql
+# [[d1_databases]]
+# binding = "KEYS_DB"
+# database_name = "csecompat-keys"
+# database_id = "your-database-id"

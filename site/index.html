@@ -3,538 +3,95 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Open-source drop-in compatible endpoint for the retiring Google Custom Search JSON API. Bring your own search key; change one URL; keep your code.">
-<title>cse-compat: drop-in replacement for the Google Custom Search JSON API</title>
+<title>csecompat: drop-in replacement for the Google Custom Search JSON API</title>
+<meta name="description" content="Google closes the Custom Search JSON API on 1 January 2027. csecompat answers the same request with the same JSON. Change the address and the key, keep your code.">
 <link rel="canonical" href="https://csecompat.com/">
 <meta name="robots" content="index,follow">
+<meta name="theme-color" content="#e1e8e3">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://csecompat.com/">
-<meta property="og:site_name" content="cse-compat">
-<meta property="og:title" content="cse-compat: keep your Google Custom Search code after the 2027 shutdown">
-<meta property="og:description" content="Open-source, drop-in compatible endpoint for the retiring Google Custom Search JSON API. Same params, same JSON, same errors. Change one URL.">
+<meta property="og:site_name" content="csecompat">
+<meta property="og:title" content="Keep your code when Google Custom Search closes">
+<meta property="og:description" content="The same request and the same JSON at a new address. Open source.">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="cse-compat: drop-in replacement for Google Custom Search JSON API">
-<meta name="twitter:description" content="Google shuts down the Custom Search JSON API on Jan 1, 2027. Keep your code: change one URL.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"cse-compat","alternateName":"CSE Compat","applicationCategory":"DeveloperApplication","operatingSystem":"Cloudflare Workers","url":"https://csecompat.com/","description":"Open-source drop-in compatible endpoint for the retiring Google Custom Search JSON API (customsearch/v1). Bring your own search key; change one URL; keep your code.","license":"https://www.apache.org/licenses/LICENSE-2.0","codeRepository":"https://github.com/csecompat/cse-compat","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap">
+<meta name="twitter:title" content="Keep your code when Google Custom Search closes">
+<meta name="twitter:description" content="The same request and the same JSON at a new address. Open source.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"csecompat","alternateName":"cse-compat","applicationCategory":"DeveloperApplication","operatingSystem":"Cloudflare Workers","url":"https://csecompat.com/","description":"Open-source replacement for the Google Custom Search JSON API (customsearch/v1). Same request, same JSON. Change the address and the key and keep your code.","license":"https://www.apache.org/licenses/LICENSE-2.0","codeRepository":"https://github.com/csecompat/cse-compat","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%23101812'/%3E%3Cpath d='M12 24 20 8' stroke='%23dbe1dd' stroke-width='1.8'/%3E%3C/svg%3E">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
-<body>
-<style>
-  :root{
-    --bg:#121212; --surface:#171717; --raised:#1C1C1C; --well:#0E0E0E;
-    --line:#262626; --line-hi:#363636; --line-strong:#4A4A4A;
-    --ink:#EDEDED; --body:#A1A1A1; --faint:#6B6B6B;
-    --green:#3ECF8E; --green-hover:#34B87C; --green-ink:#06140D;
-    --green-wash:rgba(62,207,142,.10); --green-edge:rgba(62,207,142,.28);
-    --amber:#F5B544; --red:#F87171; --red-wash:rgba(248,113,113,.10);
-    --diff-del:#2A1616; --diff-add:#0F2A1E;
-    --sky:#7DD3FC; --num:#F5B544;
-    --sans:'Geist',-apple-system,'Segoe UI',sans-serif;
-    --mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
-    color-scheme:dark;
-  }
-  *{box-sizing:border-box;}
-  body{background:var(--bg);color:var(--body);font-family:var(--sans);margin:0;
-       padding-block:0 80px;padding-inline:20px;line-height:1.65;font-size:15.5px;
-       -webkit-font-smoothing:antialiased;overflow-x:clip;}
-  .col{max-width:980px;margin:0 auto;}
-  .narrow{max-width:760px;margin-inline:auto;}
-  a{color:var(--green);text-decoration:none;}
-  a:hover{text-decoration:underline;text-underline-offset:3px;}
-
-  /* ---------- header ---------- */
-  header{display:flex;align-items:center;gap:20px;padding-block:16px;margin-bottom:0;
-    border-bottom:1px solid var(--line);}
-  .wordmark{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--ink);}
-  .wordmark .caret{color:var(--green);}
-  header nav{margin-left:auto;display:flex;align-items:center;gap:22px;font-size:13.5px;}
-  header nav a{color:var(--body);font-weight:500;}
-  header nav a:hover{color:var(--ink);text-decoration:none;}
-  header nav a.btn-primary,header nav a.btn-primary:hover{color:var(--green-ink);}
-  .btn{display:inline-flex;align-items:center;gap:8px;border-radius:7px;
-    font:600 13.5px var(--sans);padding:8px 15px;cursor:pointer;border:1px solid transparent;
-    transition:background .15s ease,border-color .15s ease,color .15s ease;}
-  .btn-primary{background:var(--green);color:var(--green-ink);}
-  .btn-primary:hover{background:var(--green-hover);text-decoration:none;}
-  .btn-ghost{background:var(--raised);color:var(--ink);border-color:var(--line-hi);}
-  .btn-ghost:hover{border-color:var(--line-strong);text-decoration:none;}
-  .btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
-
-  /* ---------- hero ---------- */
-  .hero{position:relative;text-align:center;padding-top:44px;margin-bottom:34px;}
-  .hero>*{position:relative;z-index:1;}
-  .pill{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);
-    font-size:12px;color:var(--body);background:var(--surface);
-    border:1px solid var(--line-hi);border-radius:999px;padding:5px 13px 5px 11px;margin-bottom:28px;}
-  .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);flex:none;}
-  .pill b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;}
-  h1{font-size:clamp(34px,6.2vw,58px);line-height:1.05;font-weight:700;
-     letter-spacing:-.04em;color:var(--ink);margin:0 0 22px;text-wrap:balance;}
-  h1 .l2{display:block;color:var(--green);}
-  .lede{font-size:17px;max-width:56ch;margin:0 auto 30px;}
-  .lede strong{color:var(--ink);font-weight:500;}
-  .ctas{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:48px;}
-  .ctas .btn{padding:11px 20px;font-size:14px;}
-
-  /* ---------- terminal windows ---------- */
-  .term{background:var(--surface);border:1px solid var(--line-hi);border-radius:12px;
-    overflow:hidden;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);}
-  .term .bar{display:flex;align-items:center;gap:7px;padding:10px 14px;
-    background:var(--raised);border-bottom:1px solid var(--line);
-    font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--faint);}
-  .term .bar .d{width:10px;height:10px;border-radius:50%;flex:none;background:#2E2E2E;}
-  .term .bar b{color:var(--body);font-weight:500;margin-left:7px;}
-  .term .bar .right{margin-left:auto;}
-  .scroll{overflow-x:auto;}
-  .term pre{margin:0;padding:16px 0;font-family:var(--mono);font-size:13.5px;
-    line-height:1.85;min-width:max-content;color:#C8C8C8;background:var(--well);}
-  .ln{display:block;padding-inline:16px;white-space:pre;}
-  .del{background:var(--diff-del);color:var(--red);}
-  .add{background:var(--diff-add);color:var(--green);}
-  .ctx{color:var(--faint);}
-
-  /* works-with strip */
-  .strip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
-    gap:10px 22px;margin:26px auto 0;font-size:13px;color:var(--faint);}
-  .strip .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.14em;
-    text-transform:uppercase;color:var(--faint);}
-  .strip span.it{color:var(--body);font-weight:500;}
-  .strip .sep{width:1px;height:14px;background:var(--line-hi);}
-  .strip .grp{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:8px 14px;}
-  .strip{gap:12px 36px;}
-
-  section{margin-bottom:104px;}
-  .eyebrow{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.14em;
-     text-transform:uppercase;color:var(--green);margin:0 0 12px;}
-  .h2{font-size:clamp(24px,3.6vw,34px);font-weight:700;letter-spacing:-.03em;line-height:1.15;
-     color:var(--ink);margin:0 0 12px;text-wrap:balance;}
-  .h2 .mut{color:var(--faint);}
-  .sub{margin:0 0 30px;max-width:60ch;}
-  .rule{height:1px;background:var(--line);margin:0 0 96px;}
-
-  /* ---------- live demo ---------- */
-  .demo .bar .live{color:var(--green);}
-  .demo .bar .live::before{content:"●";margin-right:6px;}
-  .demoform{display:flex;border-bottom:1px solid var(--line);background:var(--surface);}
-  .demoform .p{font-family:var(--mono);color:var(--green);padding:14px 0 14px 16px;flex:none;font-size:14px;}
-  .demoform input{flex:1;min-width:0;background:transparent;border:0;color:var(--ink);
-    font:14px var(--mono);padding:14px 10px;}
-  .demoform input::placeholder{color:var(--faint);}
-  .demoform input:focus{outline:none;}
-  .demoform:focus-within{box-shadow:inset 0 -1px 0 var(--green);}
-  .demoform button{flex:none;background:var(--green);color:var(--green-ink);border:0;
-    font:600 13px var(--sans);padding:0 22px;cursor:pointer;transition:background .15s ease;}
-  .demoform button:hover{background:var(--green-hover);}
-  .demoform button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px;}
-  .statusline{font-family:var(--mono);font-size:12px;color:var(--faint);background:var(--surface);
-    padding:10px 16px;border-bottom:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap;}
-  .statusline .ok{color:var(--green);}
-  .statusline .warn{color:var(--amber);}
-  #demoout{max-height:360px;overflow:auto;background:var(--well);}
-  #demoout pre{min-width:0;white-space:pre;font-size:12.5px;line-height:1.75;}
-  .jk{color:var(--green);} .js{color:var(--sky);} .jn{color:var(--num);} .jp{color:var(--faint);}
-
-  .demonote{margin:12px 0 0;font-size:12.5px;color:var(--faint);}
-
-  /* ---------- bento grid ---------- */
-  .bento{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;
-    padding:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
-    transition:border-color .15s ease,background .15s ease;}
-  .card:hover{border-color:var(--line-hi);background:#191919;}
-  .card.span3{grid-column:span 3;}
-  .card.span2{grid-column:span 2;}
-  @media (max-width:820px){.card.span3,.card.span2{grid-column:span 6;}}
-  .card .ic{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;
-    background:var(--raised);border:1px solid var(--line-hi);color:var(--green);
-    font-family:var(--mono);font-size:13px;margin-bottom:16px;}
-  .card h3{font-size:15.5px;font-weight:600;color:var(--ink);margin:0 0 8px;letter-spacing:-.01em;}
-  .card p{margin:0;font-size:14px;}
-  .card code{font-family:var(--mono);font-size:12.5px;color:var(--ink);
-    background:var(--raised);border:1px solid var(--line-hi);border-radius:5px;padding:1px 5px;white-space:nowrap;}
-  .card .mini{margin-top:18px;background:var(--well);border:1px solid var(--line);border-radius:8px;
-    padding:12px 14px;font-family:var(--mono);font-size:12px;
-    line-height:1.8;overflow-x:auto;white-space:pre;color:var(--body);}
-  .chipline{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;}
-  .chip{font-family:var(--mono);font-size:11.5px;color:var(--body);
-    background:var(--raised);border:1px solid var(--line-hi);border-radius:6px;padding:4px 9px;}
-  .chip.good{color:var(--green);background:var(--green-wash);border-color:var(--green-edge);}
-  .chip.bad{color:var(--red);background:var(--red-wash);border-color:rgba(248,113,113,.25);text-decoration:line-through;}
-  .flow{display:flex;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap;
-    font-family:var(--mono);font-size:12px;}
-  .node{background:var(--raised);border:1px solid var(--line-hi);border-radius:7px;
-    padding:7px 11px;color:var(--body);}
-  .node.dead{color:var(--red);border-color:rgba(248,113,113,.25);background:var(--red-wash);}
-  .node.alive{color:var(--green);background:var(--green-wash);border-color:var(--green-edge);}
-  .arrow{color:var(--faint);}
-  .hop{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;}
-  .bignum{font-family:var(--mono);font-size:32px;font-weight:500;color:var(--ink);
-    letter-spacing:-.03em;margin-top:16px;font-variant-numeric:tabular-nums;}
-  .bignum small{font-size:12.5px;color:var(--faint);font-weight:400;margin-left:6px;letter-spacing:0;}
-
-  /* ---------- steps ---------- */
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:step;}
-  @media (max-width:820px){.steps{grid-template-columns:1fr;}}
-  .step{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.035);}
-  .step::before{counter-increment:step;content:"0" counter(step);
-    font-family:var(--mono);font-size:12px;font-weight:500;color:var(--green);
-    display:inline-block;background:var(--green-wash);border:1px solid var(--green-edge);border-radius:6px;
-    padding:2px 8px;margin-bottom:16px;}
-  .step p{margin:0 0 14px;font-size:14px;}
-  .step p strong{color:var(--ink);font-weight:600;}
-  .step pre{margin:0;font-family:var(--mono);font-size:12px;color:#C8C8C8;
-    background:var(--well);border:1px solid var(--line);border-radius:8px;padding:11px 13px;overflow-x:auto;line-height:1.7;}
-  .step pre .c{color:var(--faint);}
-
-  /* ---------- waitlist ---------- */
-  .wait{background:var(--surface);border:1px solid var(--line-hi);border-radius:14px;
-    padding:36px 32px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);}
-  .wait .h2{margin-bottom:8px;}
-  .wait .pitch{margin:0 0 24px;max-width:58ch;font-size:15px;}
-  .wait .pitch strong{color:var(--ink);font-weight:500;}
-  form.wl{display:flex;gap:10px;flex-wrap:wrap;}
-  form.wl input{flex:1 1 260px;min-width:0;background:var(--well);
-    border:1px solid var(--line-hi);border-radius:7px;color:var(--ink);
-    font:14px var(--mono);padding:12px 14px;}
-  form.wl input::placeholder{color:var(--faint);}
-  form.wl input:focus{outline:none;border-color:var(--green);}
-  form.wl .btn{padding:12px 22px;font-size:14px;}
-  .msg{margin:14px 0 0;font-family:var(--mono);font-size:13px;}
-  .msg.ok{color:var(--green);}
-  .msg.warn{color:var(--amber);}
-
-  footer{border-top:1px solid var(--line);padding-top:24px;
-    color:var(--faint);font-size:12.5px;max-width:72ch;line-height:1.8;}
-  footer p{margin:0 0 8px;}
-  footer a{color:var(--body);}
-
-  @media (prefers-reduced-motion:no-preference){
-    .wordmark .caret{animation:blink 1.1s steps(1) infinite;}
-    @keyframes blink{50%{opacity:0;}}
-  }
-  /* ---------- layout safety + phone layout ---------- */
-  .bento{grid-template-columns:repeat(6,minmax(0,1fr));}
-  .steps{grid-template-columns:repeat(3,minmax(0,1fr));}
-  .bento > *, .steps > *{min-width:0;}
-  .wordmark, header nav a, .btn{white-space:nowrap;}
-  .pill{display:inline-block;max-width:100%;}
-  .pill .dot{display:inline-block;vertical-align:1px;margin-right:8px;}
-  .step pre{white-space:pre-wrap;overflow-wrap:anywhere;}
-  @media (max-width:820px){
-    .steps{grid-template-columns:minmax(0,1fr);}
-  }
-  @media (max-width:560px){
-    header{gap:12px;}
-    header nav{gap:16px;}
-    header nav .hide-sm{display:none;}
-    header .btn{padding:7px 12px;font-size:13px;}
-    .hero{padding-top:36px;}
-    .pill{font-size:11.5px;padding:6px 14px;}
-    .pill .when{display:none;}
-    .lede{font-size:16px;}
-    .term .bar .right{display:none;}
-    .hero-diff pre{min-width:0;font-size:12px;}
-    .hero-diff .ln{white-space:pre-wrap;word-break:break-all;min-width:0;padding-inline:14px;}
-    .strip{flex-direction:column;align-items:center;gap:14px;}
-    .strip .grp{gap:4px 14px;}
-    .strip .grp .lbl{flex-basis:100%;text-align:center;}
-    .strip .sep{display:none;}
-    .card, .step{padding:18px;}
-    .wait{padding:26px 20px;}
-  }
-</style>
-
-<div class="col">
-
-  <header>
-    <span class="wordmark">cse-compat<span class="caret">_</span></span>
-    <nav>
-      <a href="https://github.com/csecompat/cse-compat">GitHub</a>
-      <a class="hide-sm" href="#demo">Live demo</a>
-      <a class="btn btn-primary" href="#waitlist">Join waitlist</a>
-    </nav>
-  </header>
-
-  <div class="hero">
-    <span class="pill" role="status"><span class="dot" aria-hidden="true"></span>
-      customsearch/v1 shuts down in <b id="days">—</b> days<span class="when"> · Jan 1, 2027</span></span>
-    <h1>Google is retiring Custom Search.<span class="l2">Your code doesn't have to know.</span></h1>
-    <p class="lede"><strong>cse-compat</strong> is an open-source Cloudflare Worker serving the same
-      endpoint, parameters, response schema, and error envelope as the retiring
-      Custom Search JSON API, backed by <strong>your own key</strong> from a modern
-      search provider.</p>
-    <div class="ctas">
-      <a class="btn btn-primary" href="#demo">Run it live ↓</a>
-      <a class="btn btn-ghost" href="https://github.com/csecompat/cse-compat">View source</a>
-    </div>
+<body class="home">
+<header class="top">
+  <a class="mark" href="/">csecompat</a>
+  <nav aria-label="Main"><a href="#try">Try it</a><a href="#setup">Set up</a><a class=opt href="#different">What’s different</a><a href="/guides/google-api-python-client/">Python guide</a><a class="opt" href="https://github.com/csecompat/cse-compat">GitHub</a></nav>
+</header>
+<main>
+<section class="hero">
+  <h1 id="h1">Google Custom Search is closing. Your code can stay.</h1>
+  <div class="intro">
+    <p>csecompat replaces Google’s Custom Search JSON API, <span id="when">which closes on 1 January 2027</span>. It takes the same request and returns the same JSON. You run your own copy, then change the address and the key.</p>
+    <div class="acts"><a class="pill main big" href="#try">Try it</a><a class="pill big" href="#setup">Set up</a></div>
   </div>
+  <dl class="swap">
+    <div class="was"><dt>Before</dt><dd><span class="h">www.googleapis.com</span><span class="p">/customsearch/v1</span></dd></div>
+    <div class="now"><dt>After</dt><dd><span class="up"><span class="h" style="font-stretch:77.25%">your-domain.com</span><span class="p">/customsearch/v1</span></span></dd></div>
+  </dl>
+</section>
 
-  <div class="narrow">
-    <div class="term hero-diff">
-      <div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span>
-        <b>config/search.env</b><span class="right">the entire migration</span></div>
-      <div class="scroll"><pre><span class="ln ctx">  SEARCH_CX=017576662512468239146:omuauf_lfve</span><span class="ln del">- SEARCH_BASE=https://www.googleapis.com/customsearch/v1</span><span class="ln add">+ SEARCH_BASE=https://csecompat.com/customsearch/v1</span><span class="ln ctx">  # items[].link, items[].snippet, queries.nextPage: unchanged</span></pre></div>
-    </div>
-    <div class="strip">
-      <div class="grp"><span class="lbl">Drop-in for</span>
-        <span class="it">raw HTTP</span><span class="sep"></span>
-        <span class="it">google-api-python-client</span><span class="sep"></span>
-        <span class="it">googleapis (Node)</span></div>
-      <div class="grp"><span class="lbl">Works with your key from</span>
-        <span class="it">Brave Search</span><span class="sep"></span>
-        <span class="it">serper.dev</span></div>
-    </div>
-  </div>
-
-  <div style="height:104px"></div>
-
-  <section id="demo" class="narrow">
-    <p class="eyebrow">Live demo</p>
-    <h2 class="h2">Run a real request. <span class="mut">Right here.</span></h2>
-    <p class="sub">A live query against this endpoint with the public
-      <code style="font-family:var(--mono);color:var(--ink)">demo</code> key.
-      Google's exact legacy schema comes back.</p>
-    <div class="term demo">
-      <div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span>
-        <b>GET /customsearch/v1</b><span class="right live" id="livemark">live endpoint</span></div>
-      <form class="demoform" id="demoform" novalidate>
-        <span class="p">q=</span>
-        <label for="demoq" hidden>Search query</label>
-        <input id="demoq" type="text" value="best pizza new york" autocomplete="off" spellcheck="false">
-        <button type="submit">Send</button>
-      </form>
-      <div class="statusline" id="demostatus" hidden></div>
-      <div id="demoout" class="scroll"></div>
-    </div>
-    <p class="demonote">The public demo key allows 10 requests a minute per visitor. Testing something bigger? Self-host with your own free-tier key.</p>
-  </section>
-
-  <section>
-    <p class="eyebrow">Compatibility</p>
-    <h2 class="h2">The legacy contract. <span class="mut">Kept honest.</span></h2>
-    <p class="sub">Not "similar JSON." The same envelope your parser was written
-      against, pinned by a public conformance suite.</p>
-    <div class="bento">
-      <div class="card span3">
-        <div class="ic" aria-hidden="true">{ }</div>
-        <h3>Byte-exact response schema</h3>
-        <p><code>items[]</code>, <code>htmlSnippet</code> highlighting,
-          <code>queries.nextPage</code> pagination, honest <code>totalResults</code>.
-          The fields your code already reads, where it already reads them.</p>
-        <div class="mini"><span class="jp">{</span> <span class="jk">"kind"</span>: <span class="js">"customsearch#search"</span>,
-  <span class="jk">"items"</span>: <span class="jp">[{</span> <span class="jk">"title"</span>, <span class="jk">"link"</span>, <span class="jk">"snippet"</span>, <span class="jk">"htmlSnippet"</span> <span class="jp">}]</span>,
-  <span class="jk">"queries"</span>: <span class="jp">{</span> <span class="jk">"request"</span>, <span class="jk">"nextPage"</span>, <span class="jk">"previousPage"</span> <span class="jp">} }</span></div>
-      </div>
-      <div class="card span3">
-        <div class="ic" aria-hidden="true">⇄</div>
-        <h3>Failover built in</h3>
-        <p>Per-provider circuit breaker with timeout budgets. Pagination stays on
-          one index, so page 2 never skips or repeats.</p>
-        <div class="flow">
-          <span class="node">request</span>
-          <span class="hop"><span class="arrow">→</span><span class="node dead">provider A ✕</span></span>
-          <span class="hop"><span class="arrow">→</span><span class="node alive">provider B ✓</span></span>
-          <span class="hop"><span class="arrow">→</span><span class="node">200 OK</span></span>
-        </div>
-      </div>
-      <div class="card span2">
-        <div class="ic" aria-hidden="true">⊕</div>
-        <h3>Bring your own key</h3>
-        <p>Your Brave or serper.dev key. You stay their direct customer. No resale,
-          no markup, just a translation layer.</p>
-      </div>
-      <div class="card span2">
-        <div class="ic" aria-hidden="true">!</div>
-        <h3>Google-exact errors</h3>
-        <p>Quota answers the way your client library expects.</p>
-        <div class="chipline">
-          <span class="chip good">429 RESOURCE_EXHAUSTED</span>
-          <span class="chip good">400 INVALID_ARGUMENT</span>
-          <span class="chip bad">402</span>
-        </div>
-      </div>
-      <div class="card span2">
-        <div class="ic" aria-hidden="true">∅</div>
-        <h3>Stateless by design</h3>
-        <p>Queries are never logged or stored. The worker is a pure pipe.</p>
-        <div class="bignum">0 <small>bytes of query data retained</small></div>
-      </div>
-      <div class="card span3">
-        <div class="ic" aria-hidden="true">✓</div>
-        <h3>Proven, not promised</h3>
-        <p>A public conformance suite pins the contract: pagination windows,
-          error envelopes, zero-result behavior, the 100-result cap.</p>
-        <div class="bignum">37/37 <small>tests passing · <a href="https://github.com/csecompat/cse-compat">read them</a></small></div>
-      </div>
-      <div class="card span3">
-        <div class="ic" aria-hidden="true">§</div>
-        <h3>Apache-2.0, self-hostable forever</h3>
-        <p>The core is open source. Run it on Cloudflare's free tier and it costs
-          you nothing but your own search-API usage. No lock-in, which is the point
-          of the whole project.</p>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <p class="eyebrow">Self-host</p>
-    <h2 class="h2">Deployed in three steps.</h2>
-    <div class="steps" style="margin-top:30px">
-      <div class="step">
-        <p><strong>Deploy the worker</strong> to your Cloudflare account.</p>
-        <pre>git clone https://github.com/csecompat/cse-compat
-cd cse-compat
-npm i && npx wrangler deploy</pre>
-      </div>
-      <div class="step">
-        <p><strong>Add your upstream key.</strong> One provider is enough.</p>
-        <pre>npx wrangler secret put SERPER_API_KEY
-<span class="c"># or BRAVE_API_KEY</span></pre>
-      </div>
-      <div class="step">
-        <p><strong>Change the base URL.</strong> That's the migration.</p>
-        <pre>SEARCH_BASE=https://cse.you.workers.dev/customsearch/v1</pre>
-      </div>
-    </div>
-  </section>
-
-  <section id="waitlist" class="wait">
-    <p class="eyebrow">Managed version</p>
-    <h2 class="h2">Zero infrastructure on your side.</h2>
-    <p class="pitch">The hosted version adds <strong>multi-provider fallback</strong>,
-      <strong>cx site-restriction profiles</strong>, usage analytics, and an SLA.
-      Same endpoint, no worker to run. Launching before the shutdown.</p>
-    <form class="wl" id="wl" novalidate>
-      <label for="em" hidden>Email</label>
-      <input id="em" type="email" placeholder="you@company.dev" autocomplete="email" required>
-      <button type="submit" class="btn btn-primary">Join the waitlist</button>
+<section class="sec" id="try">
+  <div class="side"><h2>Try it</h2><p>Send a real search and see what your code would get back. It’s free, up to 10 a minute.</p></div>
+  <div class="body">
+    <form id="req" class="ask">
+      <label for="q">Search, or paste your Google Custom Search URL</label>
+      <div class="row"><input id="q" name="q" type="text" value="how do tides work" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="4000"><button class="pill main big" id="send" type="submit">Send</button></div>
+      <p class="msg" id="hint" role="status"></p>
     </form>
-    <p class="msg" id="msg" hidden></p>
-  </section>
+    <div class="answer">
+      <div class="bar-row"><div class="tabs" role="tablist" aria-label="Show the answer as"><button type="button" role="tab" id="r0" aria-controls="reads" aria-selected="true">Results</button><button type="button" role="tab" id="r1" aria-controls="json" aria-selected="false" tabindex="-1">JSON</button></div><p class="meta" id="stat">Example answer</p></div>
+      <div id="reads" role="tabpanel" aria-labelledby="r0"></div>
+      <pre id="json" class="dark" role="tabpanel" aria-labelledby="r1" tabindex="0" hidden></pre>
+    </div>
+  </div>
+</section>
 
-  <footer>
-    <p>cse-compat is an independent open-source project, not affiliated with or
-      endorsed by Google LLC. "Google" and "Custom Search" are referenced only to
-      describe compatibility with the retiring Custom Search JSON API.</p>
-    <p>Guides: <a href="/guides/google-api-python-client/">Python (google-api-python-client)</a></p>
-    <p>Apache-2.0 · stateless · no query logging · <a href="https://github.com/csecompat/cse-compat">source on GitHub</a></p>
-  </footer>
+<section class="sec" id="setup">
+  <div class="side"><h2>Set up</h2><p>Run it on your own Cloudflare account. It fits the free plan, and you pay only your search provider.</p></div>
+  <ol class="body steps">
+    <li><h3>Get the code</h3><p>You need Node and a free Cloudflare account.</p><div class="code"><button class="copy" type="button">Copy</button><pre>git clone https://github.com/csecompat/cse-compat
+cd cse-compat
+npm install</pre></div></li>
+    <li><h3>Add two keys</h3><p>The first is your key from serper.dev. The second is one you make up, and your code will send it.</p><div class="code"><button class="copy" type="button">Copy</button><pre>npx wrangler secret put SERPER_API_KEY
+npx wrangler secret put PROXY_KEYS</pre></div></li>
+    <li><h3>Put it live</h3><p>This prints your new address.</p><div class="code"><button class="copy" type="button">Copy</button><pre>npx wrangler deploy</pre></div></li>
+    <li><h3>Change your code</h3><p>Swap in your new address and key. Everything else stays.</p>
+      <div class="tabs" role="tablist" aria-label="Your client"><button type="button" role="tab" id="t0" aria-controls="p0" aria-selected="true">Python</button><button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1">Node</button><button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Plain HTTP</button></div>
+      <div class="code diffs"><button class="copy" type="button">Copy new code</button>
+        <pre class="diff" id="p0" role="tabpanel" aria-labelledby="t0"><span class="ln" style="--n:0">  service = build(</span><span class="ln" style="--n:1">      "customsearch", "v1",</span><span class="ln del" style="--n:2"><span class="vh">Remove: </span>-     <s>developerKey=GOOGLE_API_KEY,</s></span><span class="ln add" style="--n:3"><span class="vh">Add: </span>+     developerKey=CSECOMPAT_KEY,</span><span class="ln add" style="--n:4"><span class="vh">Add: </span>+     client_options={"api_endpoint": "https://your-worker.workers.dev"},</span><span class="ln add" style="--n:5"><span class="vh">Add: </span>+     static_discovery=True,</span><span class="ln" style="--n:6">  )</span><span class="ln" style="--n:7">  res = service.cse().list(q=query, cx=CX, num=10).execute()</span><span class="ln" style="--n:8">  for item in res.get("items", []):</span><span class="ln" style="--n:9">      print(item["title"], item["link"])</span></pre><pre class="diff" id="p1" role="tabpanel" aria-labelledby="t1" hidden><span class="ln del" style="--n:0"><span class="vh">Remove: </span>- <s>const customsearch = google.customsearch('v1');</s></span><span class="ln add" style="--n:1"><span class="vh">Add: </span>+ const customsearch = google.customsearch({</span><span class="ln add" style="--n:2"><span class="vh">Add: </span>+   version: 'v1',</span><span class="ln add" style="--n:3"><span class="vh">Add: </span>+   rootUrl: 'https://your-worker.workers.dev',</span><span class="ln add" style="--n:4"><span class="vh">Add: </span>+ });</span><span class="ln" style="--n:5"> </span><span class="ln" style="--n:6">  const res = await customsearch.cse.list({</span><span class="ln" style="--n:7">    auth: API_KEY, cx: CX, q: 'lectures',</span><span class="ln" style="--n:8">  });</span><span class="ln" style="--n:9">  // res.data.items, as before</span></pre><pre class="diff" id="p2" role="tabpanel" aria-labelledby="t2" hidden><span class="ln del" style="--n:0"><span class="vh">Remove: </span>- <s>https://www.googleapis.com/customsearch/v1</s></span><span class="ln add" style="--n:1"><span class="vh">Add: </span>+ https://your-worker.workers.dev/customsearch/v1</span><span class="ln" style="--n:2">  ?key=YOUR_KEY</span><span class="ln" style="--n:3">  &amp;cx=YOUR_CX</span><span class="ln" style="--n:4">  &amp;q=lectures</span><span class="ln" style="--n:5">  &amp;num=10</span></pre></div>
+      <p class="more"><a href="/guides/google-api-python-client/">Read the full Python guide</a></p></li>
+  </ol>
+</section>
 
-</div>
+<section class="sec" id="different">
+  <div class="side"><h2>What’s different</h2><p>The format is the same. The search engine behind it isn’t.</p></div>
+  <div class="body two">
+    <div><h3>Stays the same</h3><dl class="facts"><div><dt>Request</dt><dd>Same path, parameter names and limits.</dd></div><div><dt>Results</dt><dd>Same nine fields on every item, in the same places.</dd></div><div><dt>Paging</dt><dd><code>nextPage</code> and <code>previousPage</code>, up to 100 results.</dd></div><div><dt>Errors</dt><dd>Google’s own format, so your error handling still works.</dd></div></dl></div>
+    <div><h3>Changes</h3><dl class="facts"><div><dt>Ranking</dt><dd>Results come from your search provider, in its order.</dd></div><div><dt>Site-limited engines</dt><dd><code>cx</code> is accepted but not looked up. Add <code>siteSearch</code> to keep to one site.</dd></div><div><dt>Filters</dt><dd>With serper.dev, <code>dateRestrict</code> and <code>sort</code> have no effect yet.</dd></div><div><dt>Total count</dt><dd><code>totalResults</code> counts what has been returned so far. Page with <code>nextPage</code>.</dd></div><div><dt>Images</dt><dd>Image search returns a clear 400. <code>pagemap</code> is left out.</dd></div></dl></div>
+  </div>
+</section>
 
-<script>
-  // Days until the shutdown, in UTC.
-  (function () {
-    var ms = Date.UTC(2027, 0, 1) - Date.now();
-    var d = Math.max(0, Math.ceil(ms / 86400000));
-    document.getElementById('days').textContent = String(d);
-  })();
+<section class="sec" id="free">
+  <div class="side"><h2>Free to take</h2></div>
+  <div class="body"><p class="lead">csecompat is open source. Use it, change it or build on it, at work or on your own. There’s no fee, no account and nobody to ask.</p>
+    <div class="acts"><a class="pill main big" href="https://github.com/csecompat/cse-compat">Get the code</a><a class="pill big" href="/about/">About and privacy</a></div></div>
+</section>
+</main>
 
-  // ----- Live demo box -----
-  (function () {
-    var form = document.getElementById('demoform');
-    var input = document.getElementById('demoq');
-    var out = document.getElementById('demoout');
-    var status = document.getElementById('demostatus');
-    var livemark = document.getElementById('livemark');
-    var busy = false;
-
-    var SAMPLE = {
-      kind: "customsearch#search",
-      queries: { request: [{ searchTerms: "best pizza new york", count: 3, startIndex: 1 }],
-                 nextPage: [{ startIndex: 4 }] },
-      searchInformation: { searchTime: 0.82, totalResults: "10" },
-      items: [
-        { kind: "customsearch#result", title: "The Best Pizzerias of New York City",
-          htmlTitle: "The <b>Best</b> Pizzerias of <b>New</b> <b>York</b> City",
-          link: "https://ny.eater.com/maps/best-pizza-new-york-city-nyc-pizzerias",
-          displayLink: "ny.eater.com",
-          snippet: "Pugsley Pizza · Mama's Too · Don Antonio · John's of Bleecker Street · Joe's Pizza ..." }
-      ]
-    };
-
-    function esc(s) {
-      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-    function colorize(json) {
-      var text = esc(JSON.stringify(json, null, 1));
-      return text
-        .replace(/(&quot;|")([^"\n]*?)\1(?=\s*:)/g, '<span class="jk">"$2"</span>')
-        .replace(/: (".*?")(,?)$/gm, ': <span class="js">$1</span>$2')
-        .replace(/: (-?\d[\d.]*)(,?)$/gm, ': <span class="jn">$1</span>$2')
-        .replace(/^(\s*[{}\[\],]+)$/gm, '<span class="jp">$1</span>');
-    }
-    function show(statusHtml, json) {
-      status.innerHTML = statusHtml;
-      status.hidden = false;
-      out.innerHTML = '<pre>' + colorize(json) + '</pre>';
-    }
-
-    function run(q) {
-      if (busy) return;
-      busy = true;
-      status.hidden = false;
-      status.innerHTML = '<span>sending…</span>';
-      out.innerHTML = '';
-      var t0 = Date.now();
-      fetch('/customsearch/v1?key=demo&cx=demo&q=' + encodeURIComponent(q) + '&num=3')
-        .then(function (r) {
-          var ms = Date.now() - t0;
-          var provider = r.headers.get('x-cse-compat-provider') || '—';
-          return r.json().then(function (j) {
-            var cls = r.ok ? 'ok' : 'warn';
-            show('<span class="' + cls + '">HTTP ' + r.status + '</span>' +
-                 '<span>' + ms + ' ms</span>' +
-                 '<span>via ' + esc(provider) + '</span>' +
-                 '<span>content-type: application/json</span>', j);
-          });
-        })
-        .catch(function () {
-          livemark.textContent = 'design preview';
-          show('<span class="warn">preview mode</span><span>sample response; the live box runs at csecompat.com</span>', SAMPLE);
-        })
-        .finally(function () { busy = false; });
-    }
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var q = input.value.trim();
-      if (q) run(q);
-    });
-
-    // Resting state: an example response, clearly labeled, so the box is
-    // never empty. Pressing Send replaces it with a live request.
-    show('<span>example response</span><span>press Send to run it live</span>', SAMPLE);
-  })();
-
-  // ----- Waitlist -----
-  (function () {
-    var form = document.getElementById('wl');
-    var msg = document.getElementById('msg');
-    var input = document.getElementById('em');
-    function show(text, cls) { msg.textContent = text; msg.className = 'msg ' + cls; msg.hidden = false; }
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var email = input.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        show('That does not look like an email address.', 'warn');
-        return;
-      }
-      fetch('/api/waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email })
-      }).then(function (r) {
-        if (r.ok) { show('✓ You are on the list. We will email you before the shutdown.', 'ok'); form.reset(); }
-        else if (r.status === 503) { show('Signups are not configured on this deployment yet.', 'warn'); }
-        else { show('Something went wrong. Try again in a minute.', 'warn'); }
-      }).catch(function () {
-        show('Design preview: signups go live on the deployed site.', 'warn');
-      });
-    });
-  })();
-</script>
-
+<footer class="foot">
+  <nav aria-label="Footer"><a href="/about/">About and privacy</a><a href="https://github.com/csecompat/cse-compat">GitHub</a><a href="mailto:hello@csecompat.com">hello@csecompat.com</a></nav>
+  <p>An independent open-source project, not affiliated with or endorsed by Google LLC. Apache-2.0.</p>
+</footer>
+<script src="/assets/site.js" defer></script>
 </body>
 </html>

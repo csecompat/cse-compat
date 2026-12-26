@@ -26,12 +26,11 @@ export function formatGoogleResponse(res: NormalizedResponse, req: SearchRequest
   const requestQuery = pageQuery(req, req.start, count, totalResults);
 
   const queries: Record<string, unknown[]> = { request: [requestQuery] };
-  const nextStart = req.start + count;
-  if (res.hasMore && count > 0 && nextStart <= 91 + (10 - req.num)) {
-    // next window must still fit inside the 100-result cap
-    if (nextStart + req.num <= 101) {
-      queries.nextPage = [pageQuery(req, nextStart, req.num, totalResults)];
-    }
+  // Step by the page size asked for, not by how many came back: a short page
+  // must not shift the next one out of alignment.
+  const nextStart = req.start + req.num;
+  if (res.hasMore && count > 0 && nextStart + req.num <= 101) {
+    queries.nextPage = [pageQuery(req, nextStart, req.num, totalResults)];
   }
   if (req.start > 1) {
     const prevStart = Math.max(1, req.start - req.num);

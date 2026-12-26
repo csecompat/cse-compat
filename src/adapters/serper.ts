@@ -6,6 +6,9 @@
  *  - Page-aligned requests (start = 1 + k*num — how Google clients actually
  *    paginate) map directly onto Serper's native {num, page}.
  *  - Unaligned requests fetch the two adjacent pages and slice across them.
+ *  - A short page is NOT the last page: Serper routinely returns 7-9 results
+ *    for num=10 with a full page after it (observed live). It sends no
+ *    "more results" flag either, so only an empty page ends the results.
  */
 import { ProviderError } from '../types';
 import type { NormalizedResponse, ProviderAdapter, ProviderCredentials, SearchRequest } from '../types';
@@ -17,28 +20,23 @@ export const serperAdapter: ProviderAdapter = {
   async search(req: SearchRequest, creds: ProviderCredentials, signal: AbortSignal): Promise<NormalizedResponse> {
     const firstIndex = req.start - 1;
     const q = effectiveQuery(req);
+    const page = Math.floor(firstIndex / req.num) + 1;
+    const offset = firstIndex % req.num;
 
-    if (firstIndex % req.num === 0) {
+    if (offset === 0) {
       // Page-aligned: one native {num, page} request.
-      const page = firstIndex / req.num + 1;
       const organic = await fetchPage(q, req, creds, signal, req.num, page);
-      return toResponse(req, organic.slice(0, req.num), firstIndex, organic.length >= req.num);
+      return toResponse(req, organic.slice(0, req.num), firstIndex, organic.length > 0);
     }
 
-    // Unaligned: the window [firstIndex, firstIndex+num) spans at most two
-    // Serper pages of size num. Fetch both and slice across them.
-    const pageSize = req.num;
-    const firstPage = Math.floor(firstIndex / pageSize) + 1;
-    const offsetInPage = firstIndex - (firstPage - 1) * pageSize;
-    const a = await fetchPage(q, req, creds, signal, pageSize, firstPage);
-    let pool = a.slice(offsetInPage);
-    let sawFullLastPage = a.length >= pageSize;
-    if (pool.length < req.num && sawFullLastPage) {
-      const b = await fetchPage(q, req, creds, signal, pageSize, firstPage + 1);
-      pool = pool.concat(b);
-      sawFullLastPage = b.length >= pageSize;
-    }
-    return toResponse(req, pool.slice(0, req.num), firstIndex, sawFullLastPage);
+    // Unaligned: the window spans exactly two Serper pages of size num. Page 2
+    // is needed even when page 1 is short, because a short page is not the end.
+    const [a, b] = await Promise.all([
+      fetchPage(q, req, creds, signal, req.num, page),
+      fetchPage(q, req, creds, signal, req.num, page + 1),
+    ]);
+    const window = [...a.slice(offset, req.num), ...b.slice(0, offset)];
+    return toResponse(req, window, firstIndex, b.length > 0);
   },
 };
 
@@ -54,6 +52,11 @@ async function fetchPage(
   if (page > 1) payload.page = page;
   if (req.gl) payload.gl = req.gl.toLowerCase();
   if (req.hl) payload.hl = req.hl;
+  if (req.safe === 'active') payload.safe = 'active';
+  if (req.lr) payload.lr = req.lr;
+  if (req.cr) payload.cr = req.cr;
+  // dateRestrict and sort are deliberately not sent: with a date filter, Serper
+  // returns opaque google.com/goto links instead of real URLs (seen live, 2026-12-26).
 
   let resp: Response;
   try {
