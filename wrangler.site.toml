@@ -17,6 +17,7 @@ routes = [
 #   PROXY_KEYS         comma-separated keys your clients will send as ?key=
 
 [vars]
+DEMO_DAILY_CAP = "300"
 # PROVIDER_ORDER = "brave,serper"
 # FAILOVER_ON_QUOTA = "false"
 # TIMEOUT_MS = "8000"

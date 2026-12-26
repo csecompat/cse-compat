@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import worker, { type Env, DEMO_RATE_MESSAGE, DEMO_CREDITS_MESSAGE, DEMO_DAILY_MESSAGE } from '../src/index';
+import worker, { type Env } from '../src/index';
+import { DEMO_CREDITS_MESSAGE, DEMO_DAILY_MESSAGE, DEMO_RATE_MESSAGE } from '../src/messages';
 import { resetBreakers } from '../src/router';
 import serperFixture from './fixtures/serper-search.json';
 

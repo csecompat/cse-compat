@@ -1,0 +1,15 @@
+name: Problem or feedback
+description: Something didn't work, or could be better
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you were trying to do and what you got instead. Please leave out your API keys.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where were you?
+      options: [Setting it up, Changing my code, Using it, The website, Something else]

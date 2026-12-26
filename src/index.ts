@@ -42,6 +42,7 @@ import { braveAdapter } from './adapters/brave';
 import { handleStats, type StatsKV } from './stats';
 import { serperAdapter } from './adapters/serper';
 import { consumeKey, type KeysDB } from './keys';
+import { DEMO_CREDITS_MESSAGE, DEMO_DAILY_MESSAGE, DEMO_RATE_MESSAGE } from './messages';
 
 export interface Env {
   PROXY_KEYS?: string;
@@ -72,10 +73,6 @@ export interface Env {
   DEMO_DAILY_CAP?: string;
 }
 
-export const DEMO_DAILY_MESSAGE =
-  "The public demo has reached today's limit and resets at midnight UTC. " +
-  'Self-host with your own (free-tier) key to keep testing: https://github.com/csecompat/cse-compat';
-
 /**
  * Global daily budget for the demo key. KV is eventually consistent, so under
  * bursts the count can drift slightly past the cap; that is acceptable for a
@@ -93,18 +90,10 @@ async function demoDailyBudgetOk(env: Env, ctx?: { waitUntil(p: Promise<unknown>
   return true;
 }
 
-export const DEMO_RATE_MESSAGE =
-  'Demo limit reached: the public demo key allows 10 requests per minute per visitor. ' +
-  'For unlimited use, self-host with your own key: https://github.com/csecompat/cse-compat';
-
-export const DEMO_CREDITS_MESSAGE =
-  'The public demo has used up its search credits for now. Self-host with your own ' +
-  '(free-tier) key to keep testing: https://github.com/csecompat/cse-compat';
-
 const ADAPTERS = { brave: braveAdapter, serper: serperAdapter } as const;
 type ProviderName = keyof typeof ADAPTERS;
 
-export function buildProviders(env: Env): RoutedProvider[] {
+function buildProviders(env: Env): RoutedProvider[] {
   const keys: Record<ProviderName, string | undefined> = {
     brave: env.BRAVE_API_KEY,
     serper: env.SERPER_API_KEY,
